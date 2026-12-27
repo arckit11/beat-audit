@@ -9,7 +9,7 @@ from beataudit.data import confirm
 from beataudit.data.download import download
 from beataudit.data.stream import stream
 from beataudit.data.windows import prepare_all
-from beataudit.evals import confirmation, development
+from beataudit.evals import confirmation, development, without_model
 from beataudit.models.predict import predict_development
 from beataudit.models.train import train_cnn, train_lightgbm, write_report
 
@@ -31,6 +31,7 @@ def main() -> None:
     commands.add_parser("select", help="choose the confirmation patients from label files only")
     commands.add_parser("freeze", help="fit M7's prior on all development patients and store it")
     commands.add_parser("confirm", help="the confirmation run: needs a committed preregistration")
+    commands.add_parser("explore", help="after the confirmation run: M7 without the classifier")
     commands.add_parser("export-demo", help="write the data of the demo page")
     args = parser.parse_args()
     if args.command == "download":
@@ -54,6 +55,8 @@ def main() -> None:
     elif args.command == "confirm":
         stream()
         confirmation.analyse()
+    elif args.command == "explore":
+        without_model.explore()
     elif args.command == "export-demo":
         subprocess.run([sys.executable, "-m", "scripts.export_demo"], cwd=ROOT, check=True)
 

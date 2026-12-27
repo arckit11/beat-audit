@@ -78,8 +78,8 @@ No hypothesis was rejected, but one could not be shown, and the others need cont
   to be. The exact interval is a weak rival because it uses one beat per strip. In Set B the narrowest interval with a
   guarantee is the betting one (M5), and the combined method is 49% narrower than that. Against the usual labels-only interval
   in Set B, it is only 9% narrower.
-- **H2 does not say what the classifier adds.** The combined method also learns from earlier patients. We did not run it
-  without the classifier, so the share of each is not measured.
+- **H2 does not say what the classifier adds.** The combined method also learns from earlier patients. A later comparison is
+  [below](#what-does-the-classifier-add).
 - **H3 is open.** The CNN had the smaller average burden error in Set B (1.26 against 1.40 points), the reverse of the
   development recordings. Its intervals were narrower on average, by 0.25 points, but the 95% range of CNN minus LightGBM runs from
   -0.60 to 0.06 and includes 0.
@@ -114,6 +114,22 @@ A separate stopping rule may be checked after every strip and is wrong at most 5
 "Undecided" means no answer after 2,000 strips. The classifier's correction lowers the average in Set B from 190 to 163 strips, but the
 typical patient needs almost the same number. For Set B patients within 5 points of the line, the typical
 number is 152 without it and 137 with it.
+
+### What does the classifier add?
+
+**Exploratory: done after the final test, and not part of the plan.** The combined method was run again on the same patients
+without the classifier, so that it learns only from the checked strips and from earlier patients. With 200 strips:
+
+| | Width with the classifier | Width without | Narrower with it (95% range) | Coverage with | Coverage without |
+|---|---|---|---|---|---|
+| Set A | 1.16 | 1.73 | 33% (25 to 39%) | 99.2% | 100.0% |
+| Set B | 2.16 | 5.64 | 62% (56 to 67%) | 97.9% | 100.0% |
+
+For typical patients (Set A), the classifier makes the range about 33% narrower on average. Two warnings:
+
+- **The gain is mostly for patients with more PVCs.** For the 169 of 200 patients with a burden under 1%, it is 14%.
+- **Part of the gap is caution, not the classifier.** Without it, the method covers nearly 100% where 95% was asked, so its range is
+  wider than it needs to be. This matters most in Set B, where even the usual labels-only interval has a width of only 2.36.
 
 ### What if new patients differ from the reference patients?
 
@@ -188,6 +204,7 @@ uv run beataudit prepare train && uv run beataudit prepare development
 uv run beataudit train lightgbm && uv run beataudit train cnn
 uv run beataudit predict lightgbm && uv run beataudit predict cnn
 uv run beataudit evaluate e2 lightgbm    # also m0, e4, e6
+uv run beataudit explore                 # after the confirmation run: without the classifier
 make verify check-claims
 ```
 

@@ -28,7 +28,8 @@ Research project. Not a medical device. Not for diagnosis.
 11. **The CNN was improved once after its first benchmark and development scores had been seen.** The change was chosen by
     cross-validation on the training data, but the decision to look for one was not blind.
 12. **The combined method is too cautious.** It covered {{ pct(cell("confirmation/e2_coverage.csv", "coverage", set="A", model="lightgbm", group="all", method="M7", budget=200), 1) }}% (Set A) and {{ pct(cell("confirmation/e2_coverage.csv", "coverage", set="B", model="lightgbm", group="all", method="M7", budget=200), 1) }}% (Set B) with 200 strips where 95% was asked.
-13. **The gain from the classifier was not separated from the gain from earlier patients.** The combined method uses both, and it was
-    not run without the classifier.
+13. **What the classifier adds was only looked at after the final test.** The combined method was run again without it on the same
+    patients. That comparison is exploratory, and part of the gap comes from the version without the classifier being
+    overcautious.
 14. **Reviewer mistakes and automatic beat finding were tested on development recordings only**, and with LightGBM only.
 15. **Set B has {{ cell("confirmation/e2_coverage.csv", "patients", set="B", model="lightgbm", group="all", method="M7", budget=200) }} patients, not the planned 100.** No more qualified among the 1,500 patients that were scanned.

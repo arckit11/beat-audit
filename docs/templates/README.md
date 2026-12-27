@@ -78,8 +78,8 @@ No hypothesis was rejected, but one could not be shown, and the others need cont
   to be. The exact interval is a weak rival because it uses one beat per strip. In Set B the narrowest interval with a
   guarantee is the betting one (M5), and the combined method is {{ round(100 * (1 - cell("confirmation/e2_coverage.csv", "width_mean", set="B", model="lightgbm", group="all", method="M7", budget=200) / cell("confirmation/e2_coverage.csv", "width_mean", set="B", model="lightgbm", group="all", method="M5", budget=200))) }}% narrower than that. Against the usual labels-only interval
   in Set B, it is only {{ round(100 * (1 - cell("confirmation/e2_coverage.csv", "width_mean", set="B", model="lightgbm", group="all", method="M7", budget=200) / cell("confirmation/e2_coverage.csv", "width_mean", set="B", model="lightgbm", group="all", method="M1", budget=200))) }}% narrower.
-- **H2 does not say what the classifier adds.** The combined method also learns from earlier patients. We did not run it
-  without the classifier, so the share of each is not measured.
+- **H2 does not say what the classifier adds.** The combined method also learns from earlier patients. A later comparison is
+  [below](#what-does-the-classifier-add).
 - **H3 is open.** The CNN had the smaller average burden error in Set B ({{ pct(cell("confirmation/m0_model_alone.csv", "mean_error", set="B", model="cnn"), 2) }} against {{ pct(cell("confirmation/m0_model_alone.csv", "mean_error", set="B", model="lightgbm"), 2) }} points), the reverse of the
   development recordings. Its intervals were narrower on average, by {{ pct(abs(cell("confirmation/e3_width_by_model.csv", "cnn_minus_lightgbm", set="B", method="M7", budget=200)), 2) }} points, but the 95% range of CNN minus LightGBM runs from
   {{ pct(cell("confirmation/e3_width_by_model.csv", "difference_low", set="B", method="M7", budget=200), 2) }} to {{ pct(cell("confirmation/e3_width_by_model.csv", "difference_high", set="B", method="M7", budget=200), 2) }} and includes 0.
@@ -114,6 +114,22 @@ A separate stopping rule may be checked after every strip and is wrong at most 5
 "Undecided" means no answer after 2,000 strips. The classifier's correction lowers the average in Set B from {{ round(cell("confirmation/e4_decisions.csv", "strips_mean", set="B", model="lightgbm", group="all", threshold=0.1, strategy="labels only")) }} to {{ round(cell("confirmation/e4_decisions.csv", "strips_mean", set="B", model="lightgbm", group="all", threshold=0.1, strategy="model-adjusted")) }} strips, but the
 typical patient needs almost the same number. For Set B patients within 5 points of the line, the typical
 number is {{ round(cell("confirmation/e4_decisions.csv", "strips_median", set="B", model="lightgbm", group="within 5 points", threshold=0.1, strategy="labels only")) }} without it and {{ round(cell("confirmation/e4_decisions.csv", "strips_median", set="B", model="lightgbm", group="within 5 points", threshold=0.1, strategy="model-adjusted")) }} with it.
+
+### What does the classifier add?
+
+**Exploratory: done after the final test, and not part of the plan.** The combined method was run again on the same patients
+without the classifier, so that it learns only from the checked strips and from earlier patients. With 200 strips:
+
+| | Width with the classifier | Width without | Narrower with it (95% range) | Coverage with | Coverage without |
+|---|---|---|---|---|---|
+| Set A | {{ pct(cell("exploratory/m7_without_classifier.csv", "width_with", set="A", group="all", budget=200), 2) }} | {{ pct(cell("exploratory/m7_without_classifier.csv", "width_without", set="A", group="all", budget=200), 2) }} | {{ pct(cell("exploratory/m7_without_classifier.csv", "narrower_with", set="A", group="all", budget=200), 0) }}% ({{ pct(cell("exploratory/m7_without_classifier.csv", "narrower_low", set="A", group="all", budget=200), 0) }} to {{ pct(cell("exploratory/m7_without_classifier.csv", "narrower_high", set="A", group="all", budget=200), 0) }}%) | {{ pct(cell("exploratory/m7_without_classifier.csv", "coverage_with", set="A", group="all", budget=200), 1) }}% | {{ pct(cell("exploratory/m7_without_classifier.csv", "coverage_without", set="A", group="all", budget=200), 1) }}% |
+| Set B | {{ pct(cell("exploratory/m7_without_classifier.csv", "width_with", set="B", group="all", budget=200), 2) }} | {{ pct(cell("exploratory/m7_without_classifier.csv", "width_without", set="B", group="all", budget=200), 2) }} | {{ pct(cell("exploratory/m7_without_classifier.csv", "narrower_with", set="B", group="all", budget=200), 0) }}% ({{ pct(cell("exploratory/m7_without_classifier.csv", "narrower_low", set="B", group="all", budget=200), 0) }} to {{ pct(cell("exploratory/m7_without_classifier.csv", "narrower_high", set="B", group="all", budget=200), 0) }}%) | {{ pct(cell("exploratory/m7_without_classifier.csv", "coverage_with", set="B", group="all", budget=200), 1) }}% | {{ pct(cell("exploratory/m7_without_classifier.csv", "coverage_without", set="B", group="all", budget=200), 1) }}% |
+
+For typical patients (Set A), the classifier makes the range about {{ pct(cell("exploratory/m7_without_classifier.csv", "narrower_with", set="A", group="all", budget=200), 0) }}% narrower on average. Two warnings:
+
+- **The gain is mostly for patients with more PVCs.** For the {{ cell("exploratory/m7_without_classifier.csv", "patients", set="A", group="under 1%", budget=200) }} of {{ cell("exploratory/m7_without_classifier.csv", "patients", set="A", group="all", budget=200) }} patients with a burden under 1%, it is {{ pct(cell("exploratory/m7_without_classifier.csv", "narrower_with", set="A", group="under 1%", budget=200), 0) }}%.
+- **Part of the gap is caution, not the classifier.** Without it, the method covers nearly 100% where 95% was asked, so its range is
+  wider than it needs to be. This matters most in Set B, where even the usual labels-only interval has a width of only {{ pct(cell("confirmation/e2_coverage.csv", "width_mean", set="B", model="lightgbm", group="all", method="M1", budget=200), 2) }}.
 
 ### What if new patients differ from the reference patients?
 
@@ -188,6 +204,7 @@ uv run beataudit prepare train && uv run beataudit prepare development
 uv run beataudit train lightgbm && uv run beataudit train cnn
 uv run beataudit predict lightgbm && uv run beataudit predict cnn
 uv run beataudit evaluate e2 lightgbm    # also m0, e4, e6
+uv run beataudit explore                 # after the confirmation run: without the classifier
 make verify check-claims
 ```
 
