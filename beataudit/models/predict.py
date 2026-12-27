@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from beataudit.config import ROOT, load
-from beataudit.data.labels import V
+from beataudit.data.labels import DROPPED, V
 from beataudit.data.splits import records_for
 from beataudit.data.windows import Prepared, load_prepared
 from beataudit.models import cnn, lgbm
@@ -22,19 +22,23 @@ def load_threshold(model: str) -> float:
     return float(json.loads((MODELS / f"{model}.json").read_text())["threshold"])
 
 
-def save_prediction(path: Path, item: Prepared, probability: np.ndarray, threshold: float) -> None:
-    """Store class, V probability and V call of every usable beat."""
-    usable = item.label >= 0
+def save_prediction(path: Path, items: list[Prepared], probability: np.ndarray, threshold: float) -> None:
+    """Store class, V probability and V call of every usable beat, but no signal.
+
+    items: the segments of one recording in time order. Most recordings have only one.
+    """
+    usable = [item.label != DROPPED for item in items]
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_suffix(".part.npz")
     np.savez(
         part,
-        patient=item.patient,
-        position=item.position[usable],
-        label=item.label[usable],
-        probability=probability.astype(np.float16),
+        patient=items[0].patient,
+        position=np.concatenate([item.position[keep] for item, keep in zip(items, usable, strict=True)]),
+        label=np.concatenate([item.label[keep] for item, keep in zip(items, usable, strict=True)]),
+        segment=np.repeat(np.arange(len(items)), [int(keep.sum()) for keep in usable]),
+        probability_v=probability[:, V].astype(np.float16),
         called_v=probability[:, V] >= threshold,
-        dropped=int((~usable).sum()),
+        dropped=sum(int((~keep).sum()) for keep in usable),
     )
     part.replace(path)
 
@@ -78,4 +82,4 @@ def predict_development(name: str) -> None:
     for database, record in records_for("development"):
         path = PREDICTIONS / name / database / f"{record}.npz"
         item = load_prepared(database, record)
-        save_prediction(path, item, predictor([item]), predictor.threshold)
+        save_prediction(path, [item], predictor([item]), predictor.threshold)

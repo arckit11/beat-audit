@@ -16,6 +16,7 @@ from beataudit.models.features import (
     RATE,
     RR_NAMES,
     Beats,
+    nearby_shapes,
     training_weights,
 )
 
@@ -53,9 +54,9 @@ class ResidualBlock(nn.Module):
         return torch.relu(self.body(x) + self.shortcut(x))
 
 
-def branch() -> nn.Sequential:
+def branch(channels: int) -> nn.Sequential:
     return nn.Sequential(
-        ResidualBlock(1, 32),
+        ResidualBlock(channels, 32),
         ResidualBlock(32, 64),
         ResidualBlock(64, 128),
         nn.AdaptiveAvgPool2d((1, 4)),  # keeps a rough idea of where in the window something was
@@ -66,20 +67,28 @@ def branch() -> nn.Sequential:
 
 
 class BeatNet(nn.Module):
-    """A 0.7 s window for shape, a 6 s window for rhythm, and eight RR ratios for timing."""
+    """A 0.7 s window for shape, a 6 s window for rhythm, and eight RR ratios for timing.
+
+    The shape branch also sees how the beat differs from the average of nearby beats. What is
+    abnormal for one patient can be normal for another.
+    """
 
     def __init__(self) -> None:
         super().__init__()
-        self.beat, self.context = branch(), branch()
+        self.beat, self.context = branch(2), branch(1)
         self.head = nn.Sequential(
             nn.Linear(256 + len(RR_NAMES), 128), nn.ReLU(), nn.Dropout(0.3), nn.Linear(128, len(CLASSES))
         )
 
-    def forward(self, window: torch.Tensor, rr: torch.Tensor) -> torch.Tensor:
-        """window: the 6 s around each beat at 128 Hz. The beat window is cut from its middle."""
-        window = window[:, None, None]
+    def forward(self, window: torch.Tensor, nearby: torch.Tensor, rr: torch.Tensor) -> torch.Tensor:
+        """window: the 6 s around each beat at 128 Hz. The beat window is cut from its middle.
+
+        nearby: average beat window of up to ten beats on each side.
+        """
         order = torch.channels_last
-        shape = self.beat(window[..., BEAT_START:BEAT_END].contiguous(memory_format=order))
+        beat = window[:, BEAT_START:BEAT_END]
+        shape = self.beat(torch.stack([beat, beat - nearby], 1)[:, :, None].contiguous(memory_format=order))
+        window = window[:, None, None]
         rhythm = self.context(window[..., ::CONTEXT_STEP].contiguous(memory_format=order))
         logits: torch.Tensor = self.head(torch.cat([shape, rhythm, rr], dim=1))
         return logits
@@ -91,6 +100,7 @@ class OnGpu:
 
     signal: torch.Tensor
     position: torch.Tensor
+    nearby: torch.Tensor
     rr: torch.Tensor
     label: torch.Tensor
     offsets: torch.Tensor
@@ -100,6 +110,7 @@ class OnGpu:
         return OnGpu(
             torch.from_numpy(beats.signal).cuda(),
             torch.from_numpy(beats.position).cuda(),
+            torch.from_numpy(nearby_shapes(beats)).cuda(),
             torch.from_numpy(beats.rr).cuda(),
             torch.from_numpy(beats.label.astype(np.int64)).cuda(),
             torch.from_numpy(CONTEXT_OFFSETS.copy()).cuda(),
@@ -110,7 +121,7 @@ class OnGpu:
         return cut
 
 
-def augment(window: torch.Tensor) -> torch.Tensor:
+def augment(window: torch.Tensor, nearby: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     """Random height, direction, slow baseline wave and noise, as another device might add."""
     amount = load("model")["cnn"]["augment"]
     count, length = window.shape
@@ -121,10 +132,9 @@ def augment(window: torch.Tensor) -> torch.Tensor:
     time = torch.arange(length, device=window.device) / RATE
     wave = torch.sin(2 * torch.pi * (draw(0.1, 0.6) * time + draw(0, 1)))
     turned = torch.where(draw(0, 1) < amount["flip"], -1.0, 1.0)
-    scaled = window * turned * draw(1 - amount["scale"], 1 + amount["scale"])
+    factor = turned * draw(1 - amount["scale"], 1 + amount["scale"])
     noise = torch.randn_like(window) * amount["noise"] * draw(0, 1)
-    changed: torch.Tensor = scaled + wave * amount["wander"] * draw(0, 1) + noise
-    return changed
+    return window * factor + wave * amount["wander"] * draw(0, 1) + noise, nearby * factor
 
 
 @torch.inference_mode()
@@ -134,7 +144,7 @@ def predict(model: nn.Module, data: OnGpu, index: torch.Tensor, batch: int = 409
     parts = []
     for part in torch.split(index, batch):
         with torch.autocast("cuda", dtype=torch.float16):
-            logits = model(data.windows(part), data.rr[part])
+            logits = model(data.windows(part), data.nearby[part].float(), data.rr[part])
         parts.append(logits.float().softmax(dim=1))
     return torch.cat(parts) if parts else torch.empty((0, len(CLASSES)), device="cuda")
 
@@ -196,7 +206,7 @@ def fit(beats: Beats, data: OnGpu, index: np.ndarray, seed: int) -> tuple[nn.Mod
         drawn = torch.multinomial(chance, steps * batch, replacement=True).cuda()
         for part in torch.split(train_gpu[drawn], batch):
             with torch.autocast("cuda", dtype=torch.float16):
-                logits = model(augment(data.windows(part)), data.rr[part])
+                logits = model(*augment(data.windows(part), data.nearby[part].float()), data.rr[part])
                 loss = nn.functional.cross_entropy(logits, data.label[part])
             optimiser.zero_grad(set_to_none=True)
             torch.autograd.backward(scaler.scale(loss))

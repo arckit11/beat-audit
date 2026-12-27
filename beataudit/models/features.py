@@ -105,13 +105,21 @@ def nearby_average(shapes: np.ndarray) -> np.ndarray:
     return average
 
 
+def nearby_shapes(beats: Beats, step: int = 1) -> np.ndarray:
+    """The nearby average for every beat, never mixing recordings. step skips samples."""
+    offsets = BEAT_OFFSETS[::step]
+    out = np.empty((len(beats), len(offsets)), dtype=np.float16)
+    borders = np.flatnonzero(np.diff(beats.recording, prepend=-1, append=-1))
+    for low, high in zip(borders[:-1], borders[1:], strict=True):
+        shapes = beats.signal[beats.position[low:high, None] + offsets].astype(np.float32)
+        out[low:high] = nearby_average(shapes)
+    return out
+
+
 def table(beats: Beats) -> np.ndarray:
     """Feature table for LightGBM: shape, difference from nearby beats, and timing."""
     shapes = beats.signal[beats.position[:, None] + BEAT_OFFSETS[::2]].astype(np.float32)
-    difference = np.empty_like(shapes)
-    borders = np.flatnonzero(np.diff(beats.recording, prepend=-1, append=-1))
-    for low, high in zip(borders[:-1], borders[1:], strict=True):
-        difference[low:high] = shapes[low:high] - nearby_average(shapes[low:high])
+    difference = shapes - nearby_shapes(beats, step=2)
     unusual = np.abs(difference).mean(axis=1, keepdims=True)
     return np.hstack([shapes, difference, unusual, beats.rr])
 

@@ -3,6 +3,7 @@
 import polars as pl
 
 from beataudit.config import ROOT, load
+from beataudit.evals.burden import run_model_alone
 from beataudit.evals.coverage import M7_VERSIONS, METHODS, evaluate_patient, leave_one_out_priors
 from beataudit.evals.decisions import evaluate_decisions
 from beataudit.evals.patients import (
@@ -102,4 +103,11 @@ def run_stress(model: str) -> pl.DataFrame:
     return summary
 
 
-EXPERIMENTS = {"e2": run_coverage, "e4": run_decisions, "e6": run_stress}
+def run_alone(model: str) -> pl.DataFrame:
+    """M0: the model without any checking."""
+    result = pl.DataFrame([run_model_alone(model)])
+    write_csv(result, REPORTS / "m0" / f"development_{model}.csv")
+    return result
+
+
+EXPERIMENTS = {"m0": run_alone, "e2": run_coverage, "e4": run_decisions, "e6": run_stress}

@@ -1,0 +1,2 @@
+patients,v_recall_pooled,v_precision_pooled,median_error,mean_error,worst_error,worst_true,worst_model,wrong_side_of_5%,wrong_side_of_10%,wrong_side_of_15%,largest_change_if_fusion_counts
+91,0.721122,0.813752,0.002262,0.007214,0.068146,0.126653,0.058507,4,2,0,0.020012

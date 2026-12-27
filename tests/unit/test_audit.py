@@ -59,7 +59,7 @@ def test_usual_interval_collapses_when_nothing_is_found_but_m7_does_not() -> Non
     low, high = normal.mean_interval(nothing)
     assert (high - low == 0).all()
     _, upper = combined.combined_interval(
-        nothing, np.empty((3, 0)), (6000, 0), 0.0, prior(), np.random.default_rng(0)
+        nothing, np.empty((3, 0)), np.empty((3, 0)), (6000, 0), 0.0, prior(), np.random.default_rng(0)
     )
     assert (upper > 0).all()
 
@@ -137,7 +137,7 @@ def test_partial_strips_as_partial_successes_is_acceptable() -> None:
         strips = 0.5 * (rng.random((100, 4000)) < 2 * rates[:, None])
         truth = strips.mean(axis=1)
         low, high = combined.combined_interval(
-            strips[:, :100], np.empty((100, 0)), (4000, 0), 0.0, source, rng
+            strips[:, :100], np.empty((100, 0)), np.empty((100, 0)), (4000, 0), 0.0, source, rng
         )
         hits += int(((low <= truth) & (truth <= high)).sum())
     assert hits / patients >= 0.95 - 3 * np.sqrt(0.95 * 0.05 / patients)
@@ -178,3 +178,21 @@ def test_every_way_of_choosing_strips_keeps_the_error_promise(strategy: str, bur
         decision, _ = stopping.decide((x - low) / (high - low), moved, population)
         wrong = stopping.BELOW if patient.burden > threshold else stopping.ABOVE
         assert (decision == wrong).sum() <= binom.ppf(0.999, DRAWS, 0.05)
+
+
+def test_checked_strips_overrule_a_prior_that_does_not_fit() -> None:
+    """Reference patients had few missed PVCs, but this one has them in a third of the strips."""
+    strict, rng = combined.Prior(0.3, 60, 0.02), np.random.default_rng(0)
+    seen = np.full((1, 50), 1 / 3)
+    empty = np.empty((1, 0))
+    planned, final = (
+        combined.combined_interval(seen, empty, empty, (6000, 0), 0.0, strict, rng, version)
+        for version in (combined.AS_PLANNED, combined.FINAL)
+    )
+    assert planned[1][0] < 1 / 3 < final[1][0]
+
+
+def test_false_alarms_are_not_trusted_and_good_flags_are() -> None:
+    f = np.random.default_rng(0).choice([0.1, 0.2, 0.5], size=(4, 100))
+    assert combined.trust_in_model(np.zeros_like(f), f) == pytest.approx(0)
+    assert combined.trust_in_model(f, f) == pytest.approx(1)

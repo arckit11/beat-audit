@@ -14,7 +14,7 @@ from beataudit.audit.normal import Interval
 from beataudit.config import load
 
 METHODS = ("M1", "M2", "M3", "M4", "M5", "M6", "M7")
-M7_VERSIONS = {"M7": {"whole_beats": True}, "M7plan": {"whole_beats": False}}
+M7_VERSIONS = {"M7": combined.FINAL, "M7plan": combined.AS_PLANNED}
 
 
 @dataclass(frozen=True)
@@ -96,17 +96,20 @@ def intervals(
         quiet, flagged = np.flatnonzero(f == 0), np.flatnonzero(f > 0)
         sizes = (len(quiet), len(flagged))
         checks = split_budget(budget, *sizes)
-        in_quiet = look(y[quiet[draw_strips(sizes[0], checks[0], draws, rng)]]) if checks[0] else None
-        at = flagged[draw_strips(sizes[1], checks[1], draws, rng)] if checks[1] else None
         none = np.empty((draws, 0))
-        errors = [none if in_quiet is None else in_quiet, none if at is None else look(y[at]) - f[at]]
+        quiet_y = look(y[quiet[draw_strips(sizes[0], checks[0], draws, rng)]]) if checks[0] else none
+        flagged_y, flagged_f = none, none
+        if checks[1]:
+            at = flagged[draw_strips(sizes[1], checks[1], draws, rng)]
+            flagged_y, flagged_f = look(y[at]), f[at]
+        errors = [quiet_y, flagged_y - flagged_f]
         if "M3" in methods:
             out["M3"] = normal.stratified_interval(errors, list(sizes), model_burden)
         if "M6" in methods:
             out["M6"] = betting.stratified_betting_interval(errors, list(sizes), model_burden)
         for name in [version for version in M7_VERSIONS if version in methods]:
             out[name] = combined.combined_interval(
-                errors[0], errors[1], sizes, model_burden, prior, rng, **M7_VERSIONS[name]
+                quiet_y, flagged_y, flagged_f, sizes, model_burden, prior, rng, M7_VERSIONS[name]
             )
     return out
 

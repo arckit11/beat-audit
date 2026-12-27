@@ -10,28 +10,32 @@ import polars as pl
 
 from beataudit.audit.strips import cut_strips
 from beataudit.config import ROOT, load
-from beataudit.data.labels import V
+from beataudit.data.labels import F, V
 from beataudit.data.splits import records_for
 from beataudit.evals.bootstrap import patient_interval
 from beataudit.evals.coverage import Patient
 
 PREDICTIONS = ROOT / "artifacts" / "predictions"
-WORKERS = 6
+WORKERS = 10
 
 
-def load_patient(path: Path) -> Patient:
-    """Cut one stored recording into strips and average the truth and the calls in each."""
+def load_patient(path: Path, fusion_counts: bool = False) -> Patient:
+    """Cut one stored recording into strips and average the truth and the calls in each.
+
+    fusion_counts: also count fusion beats as V, for the sensitivity check.
+    """
     with np.load(path) as stored:
         seconds = stored["position"] / float(load("data")["rate_hz"])
-        segment = stored.get("segment")
-        strips = cut_strips(seconds, segment)
-        truth = (stored["label"] == V)[strips].mean(axis=1)
+        strips = cut_strips(seconds, stored["segment"])
+        wanted = [V, F] if fusion_counts else [V]
+        truth = np.isin(stored["label"], wanted)[strips].mean(axis=1)
         called = stored["called_v"][strips].mean(axis=1)
         return Patient(str(stored["patient"]), truth, called)
 
 
-def development_patients(model: str) -> list[Patient]:
-    return [load_patient(PREDICTIONS / model / d / f"{r}.npz") for d, r in records_for("development")]
+def development_patients(model: str, fusion_counts: bool = False) -> list[Patient]:
+    folder = PREDICTIONS / model
+    return [load_patient(folder / d / f"{r}.npz", fusion_counts) for d, r in records_for("development")]
 
 
 def group_of(burden: float) -> str:

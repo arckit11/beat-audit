@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beat Audit: how many strips until you can trust the number?</title>
+    <meta name="description" content="Check short ECG strips yourself and watch the error range of a patient's abnormal-beat percentage shrink. Research project, not a medical device." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1 9h4l1.5-6 3 10L11 9h4' fill='none' stroke='%231d5fa8' stroke-width='1.6'/></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Beat Audit</h1>
+      <p class="lead">
+        A model has labelled every heartbeat in a day-long ECG. Its percentage of abnormal beats (PVCs) may be
+        wrong for this patient. Check some short strips yourself, and see how far the number can be trusted.
+      </p>
+      <p class="notice">Research project. Not a medical device. Not for diagnosis.</p>
+    </header>
+
+    <main>
+      <fieldset id="patients">
+        <legend>Choose a recording</legend>
+      </fieldset>
+
+      <div class="columns">
+        <section aria-labelledby="strip-title">
+          <h2 id="strip-title">Strip</h2>
+          <p id="strip-help">
+            Mark each beat that is a PVC: it usually comes early, and looks wide and unlike its neighbours. Click
+            a beat or press <kbd>1</kbd> to <kbd>9</kbd> and <kbd>0</kbd>, then <kbd>Enter</kbd>.
+          </p>
+          <div id="trace" class="trace" role="group" aria-describedby="strip-help"></div>
+          <div class="actions">
+            <button id="submit" class="primary" type="button">Submit strip</button>
+            <button id="skip" type="button">Use the reference labels for 25 strips</button>
+            <button id="restart" type="button" class="quiet">Start again</button>
+          </div>
+          <p id="feedback" role="status"></p>
+        </section>
+
+        <section aria-labelledby="result-title">
+          <h2 id="result-title">Share of beats that are PVCs</h2>
+          <dl class="numbers">
+            <div><dt>Strips checked</dt><dd id="checked">0</dd></div>
+            <div><dt>Model alone</dt><dd id="model"></dd></div>
+            <div class="main-number"><dt>After your checks</dt><dd id="audited"></dd></div>
+          </dl>
+          <p id="verdict" class="verdict" role="status"></p>
+          <div id="scale" class="scale"></div>
+          <h3>What the usual method would claim</h3>
+          <p id="usual"></p>
+          <h3>How the error range changed</h3>
+          <div id="history" class="history"></div>
+          <button id="reveal" type="button" aria-pressed="false">Show the reference burden</button>
+          <p id="truth"></p>
+        </section>
+      </div>
+
+      <section class="notes" aria-labelledby="notes-title">
+        <h2 id="notes-title">How to read this</h2>
+        <p>
+          Strips were drawn at random in advance: half from strips where the model called a PVC, half from the
+          rest. The error range combines the model's calls, the strips you checked, and what was seen in 87 other
+          recordings. It is meant to be right 95% of the time on average over similar patients, not for every
+          patient. It is meant for one look after a planned number of strips: stopping as soon as it looks good
+          makes mistakes more likely, and the project has a separate method for that.
+        </p>
+        <p>
+          Your labels are used as you give them. The reference labels came from software and were reviewed by
+          trained staff. No doctor took part in this project.
+        </p>
+        <p>
+          ECG data: <a href="https://physionet.org/content/ltafdb/1.0.0/">Long-Term AF Database</a> on PhysioNet,
+          used under the Open Data Commons Attribution License v1.0. Four de-identified recordings, 400 strips each.
+          Code and results: <a href="https://github.com/arckit11/beat-audit">github.com/arckit11/beat-audit</a>.
+        </p>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

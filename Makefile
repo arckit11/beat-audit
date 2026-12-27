@@ -1,7 +1,8 @@
-.PHONY: setup preflight time-epoch lint format types test verify check-claims demo
+.PHONY: setup preflight time-epoch lint format types test page-types page-numbers page-browser verify-python verify check-claims claims demo
 
 setup:
 	uv sync --group crosscheck
+	cd web && npm ci && npx playwright install chromium
 
 preflight:
 	@uv run python -m scripts.preflight
@@ -23,10 +24,29 @@ types:
 test:
 	uv run pytest -q -n 4
 
-# The three checks do not depend on each other, so they run at the same time.
+page-types:
+	cd web && npx tsc --noEmit
+
+page-numbers:
+	cd web && npx vitest run
+
+page-browser:
+	cd web && npm run build && npx playwright test --reporter=line
+
+# Independent checks run at the same time.
+verify-python:
+	@$(MAKE) --no-print-directory -j3 -O lint types test
+
 verify:
 	@$(MAKE) --no-print-directory -j3 -O lint types test
+	@$(MAKE) --no-print-directory -j3 -O page-types page-numbers page-browser
 	@echo "verify: all checks passed"
 
-check-claims demo:
-	@echo "$@: not built yet"; exit 1
+claims:
+	uv run python -m scripts.check_claims --write
+
+check-claims:
+	uv run python -m scripts.check_claims
+
+demo:
+	cd web && npm run build && npm run preview

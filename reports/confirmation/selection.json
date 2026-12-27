@@ -1,0 +1,10 @@
+{
+ "scanned": 1500,
+ "dropped_too_few_usable_beats": 24,
+ "dropped_too_many_q_beats": 109,
+ "qualified": 1367,
+ "set_A": 200,
+ "set_B": 87,
+ "set_C": 50,
+ "patient_list_sha256": "e768294c76d7b2694c67b6770a2b6d9f34d5daeaccb3a412a9cf592071d7fcde"
+}

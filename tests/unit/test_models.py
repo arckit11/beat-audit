@@ -31,6 +31,13 @@ def test_windows_never_reach_into_another_recording() -> None:
     assert (joined.label != DROPPED).all()
 
 
+def test_nearby_average_does_not_mix_recordings() -> None:
+    first, second = recording("a"), recording("b", seed=1)
+    joined = features.nearby_shapes(features.gather([first, second]))
+    alone = [features.nearby_shapes(features.gather([one])) for one in (first, second)]
+    assert np.array_equal(joined, np.vstack(alone))
+
+
 def test_rr_ratios_show_an_early_beat_and_its_pause() -> None:
     position = np.cumsum([100] * 20)
     position[10] -= 40
@@ -63,7 +70,8 @@ def test_threshold_and_scores() -> None:
 
 def test_network_size_and_shape() -> None:
     network = cnn.BeatNet().eval()
-    logits = network(torch.zeros(2, features.CONTEXT), torch.zeros(2, len(features.RR_NAMES)))
+    nearby = torch.zeros(2, len(features.BEAT_OFFSETS))
+    logits = network(torch.zeros(2, features.CONTEXT), nearby, torch.zeros(2, len(features.RR_NAMES)))
     assert logits.shape == (2, 4)
     assert sum(p.numel() for p in network.parameters()) < 1_000_000
 

@@ -1,0 +1,288 @@
+:root {
+  color-scheme: light dark;
+  --paper: #ffffff;
+  --ink: #16191d;
+  --soft: #555d66;
+  --line: #d3d8dd;
+  --control: #7b858f;
+  --accent: #1d5fa8;
+  --on-accent: #ffffff;
+  --marked: #eaf1f9;
+  --text: "Charter", "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #101214;
+    --ink: #e8eaec;
+    --soft: #a3abb3;
+    --line: #333a41;
+    --control: #7f8993;
+    --accent: #83b6ec;
+    --on-accent: #101214;
+    --marked: #1b2a3a;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0 auto;
+  max-width: 1180px;
+  padding: 2rem 1.25rem 4rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.55 var(--text);
+}
+h1 {
+  margin: 0;
+  font-size: 1.9rem;
+  line-height: 1.2;
+}
+h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.25rem;
+}
+h3 {
+  margin: 1.4rem 0 0.3rem;
+  font-size: 1rem;
+}
+p {
+  margin: 0 0 0.7rem;
+}
+a {
+  color: var(--accent);
+}
+.lead {
+  max-width: 44rem;
+  margin-top: 0.5rem;
+}
+.notice {
+  display: inline-block;
+  margin: 0 0 1.5rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--ink);
+  font-weight: 700;
+}
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1.75rem;
+  padding: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-weight: 700;
+}
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--control);
+  border-radius: 4px;
+  cursor: pointer;
+}
+fieldset label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--marked);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+fieldset label:has(:focus-visible),
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+input {
+  accent-color: var(--accent);
+}
+.columns {
+  display: grid;
+  gap: 2.5rem;
+}
+.columns > * {
+  min-width: 0;
+}
+@media (min-width: 940px) {
+  .columns {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+.trace {
+  position: relative;
+  height: 250px;
+  border-block: 1px solid var(--line);
+}
+.trace svg {
+  position: absolute;
+  inset: 0 0 44px;
+  width: 100%;
+  height: calc(100% - 44px);
+  z-index: 1; /* the trace stays on top of a marked beat */
+  pointer-events: none;
+}
+.trace path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+.trace button {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 0 2px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+.trace button:hover {
+  background: color-mix(in srgb, var(--marked) 60%, transparent);
+}
+.trace button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--marked) 80%, transparent);
+  box-shadow: inset 0 -4px 0 var(--accent);
+  color: var(--ink);
+  font-weight: 700;
+}
+.trace button:focus-visible {
+  outline-offset: -3px;
+}
+.trace .tag {
+  min-height: 1.2em;
+  font-size: 0.75rem;
+}
+button {
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--control);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.quiet {
+  border-color: transparent;
+  text-decoration: underline;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0 0.7rem;
+}
+#feedback {
+  min-height: 3.1em;
+}
+kbd {
+  padding: 0 0.3em;
+  border: 1px solid var(--control);
+  border-radius: 3px;
+  font: 0.85em ui-monospace, monospace;
+}
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.75rem;
+  margin: 0 0 0.6rem;
+}
+.numbers dt {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.numbers dd {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.main-number {
+  flex-basis: 100%;
+}
+.main-number dd {
+  color: var(--accent);
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+.numbers dd,
+#usual,
+#truth,
+svg text {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.verdict {
+  min-height: 1.6em;
+  font-weight: 700;
+}
+.scale svg,
+.history svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+svg text {
+  fill: var(--soft);
+  font: 13px var(--text);
+}
+#reveal {
+  margin-top: 1rem;
+}
+.axis {
+  stroke: var(--line);
+}
+.limit {
+  stroke: var(--ink);
+  stroke-dasharray: 5 4;
+}
+.audited {
+  fill: var(--accent);
+}
+.usual {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.band {
+  fill: var(--accent);
+  fill-opacity: 0.28;
+}
+.model {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.truth {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+#truth {
+  margin-top: 0.5rem;
+  min-height: 1.6em;
+}
+.notes {
+  max-width: 46rem;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
