@@ -1,0 +1,14 @@
+{
+ "A": {
+  "median_burden_without_q": 9.568066022488116e-05,
+  "median_burden_if_no_q_is_v": 7.273459664133212e-05,
+  "median_burden_if_every_q_is_v": 0.17535065430259456,
+  "patients_whose_10_percent_answer_could_change": 144
+ },
+ "B": {
+  "median_burden_without_q": 0.03984055998444488,
+  "median_burden_if_no_q_is_v": 0.033846924018244524,
+  "median_burden_if_every_q_is_v": 0.178405517800994,
+  "patients_whose_10_percent_answer_could_change": 59
+ }
+}

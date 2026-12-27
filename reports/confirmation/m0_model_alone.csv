@@ -1,0 +1,5 @@
+set,model,patients,median_burden,patients_with_5_percent_or_more,median_error,mean_error,worst_error,wrong_side_of_5%,wrong_side_of_10%,wrong_side_of_15%,median_q_share
+A,lightgbm,200,0.000097,11,0.000372,0.004852,0.132293,7,3,0,0.163804
+B,lightgbm,87,0.039660,33,0.007106,0.014024,0.122167,15,5,1,0.120314
+A,cnn,200,0.000097,11,0.000503,0.004109,0.184243,5,2,2,0.163804
+B,cnn,87,0.039660,33,0.007088,0.012623,0.107220,13,4,1,0.120314

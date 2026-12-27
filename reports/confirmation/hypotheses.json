@@ -1,0 +1,20 @@
+{
+ "H1": "supported",
+ "H2": "supported",
+ "H3": "unclear",
+ "H4": "supported",
+ "targets": {
+  "S1 coverage at least 95%, set A, 100 strips": true,
+  "S2 at most 10% of patients below 90%, set A, 100 strips": true,
+  "S3 at least 25% narrower than M4, set A, 100 strips": true,
+  "S1 coverage at least 95%, set A, 200 strips": true,
+  "S2 at most 10% of patients below 90%, set A, 200 strips": true,
+  "S3 at least 25% narrower than M4, set A, 200 strips": true,
+  "S1 coverage at least 95%, set B, 100 strips": true,
+  "S2 at most 10% of patients below 90%, set B, 100 strips": true,
+  "S3 at least 25% narrower than M4, set B, 100 strips": true,
+  "S1 coverage at least 95%, set B, 200 strips": true,
+  "S2 at most 10% of patients below 90%, set B, 200 strips": true,
+  "S3 at least 25% narrower than M4, set B, 200 strips": true
+ }
+}
