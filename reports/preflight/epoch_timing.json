@@ -1,0 +1,14 @@
+{
+  "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "beats": 469984,
+  "batch_size": 1024,
+  "epoch_seconds": 51.60456583299674,
+  "peak_vram_gb": 0.547356672,
+  "parameters": 501636,
+  "assumed_schedule": {
+    "seeds": 3,
+    "folds": 5,
+    "epochs": 30
+  },
+  "projected_training_hours": 6.450570729124593
+}
