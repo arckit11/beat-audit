@@ -86,7 +86,8 @@ patient is in both training and test.
 | Confirmation, run once | Icentia11k |
 
 Methods, settings and tables were fixed before any confirmation signal was downloaded. The SHA-256 fingerprint of that
-plan is in `reports/confirmation/preregistration.sha256`, committed before the results.
+[plan](PREREGISTRATION.md) is in `reports/confirmation/preregistration.sha256`, committed before the results. The plan's text was
+published afterwards, unchanged.
 
 ## Sources
 

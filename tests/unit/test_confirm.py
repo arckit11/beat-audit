@@ -1,5 +1,6 @@
 """Choosing confirmation patients, and keeping the set closed."""
 
+import hashlib
 import subprocess
 from pathlib import Path
 
@@ -69,3 +70,8 @@ def test_set_stays_closed_without_a_matching_committed_fingerprint(
     plan.write_text("other methods")
     with pytest.raises(SystemExit, match="changed"):
         confirm.check_preregistered()
+
+
+def test_published_plan_is_the_one_that_was_fingerprinted() -> None:
+    fingerprint = confirm.FINGERPRINT.read_text().split()[0]
+    assert hashlib.sha256(confirm.PREREGISTRATION.read_bytes()).hexdigest() == fingerprint

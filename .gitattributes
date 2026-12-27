@@ -1,0 +1,2 @@
+# Keep the exact bytes, so that the SHA-256 fingerprint matches on every system
+docs/PREREGISTRATION.md -text

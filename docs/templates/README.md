@@ -30,7 +30,9 @@ interval really right 95% of the time, for each kind of patient? And does the cl
 ## Results on patients nobody had looked at
 
 The plan, settings and decision rules were fixed before any signal of these patients was downloaded
-([fingerprint](reports/confirmation/preregistration.sha256)). The run was done once (stopped and resumed once
+([the plan](docs/PREREGISTRATION.md)). Its [SHA-256 fingerprint](reports/confirmation/preregistration.sha256) was
+[committed before the run](https://github.com/arckit11/beat-audit/commit/6510838). The plan itself was published after the run,
+unchanged: `sha256sum docs/PREREGISTRATION.md` gives the same fingerprint. The run was done once (stopped and resumed once
 on purpose, to test that it can be), on patients from [Icentia11k](https://physionet.org/content/icentia11k-continuous-ecg/). "Checking" is simulated with the reference labels.
 
 **Set A: 200 typical patients.** Coverage is how often the interval contains the true burden (target 95%), averaged over
@@ -189,7 +191,7 @@ uv run beataudit evaluate e2 lightgbm    # also m0, e4, e6
 make verify check-claims
 ```
 
-`beataudit confirm` refuses to run unless the committed fingerprint matches a local plan. Every number on this page is
+`beataudit confirm` refuses to run unless the plan matches its committed fingerprint. Every number on this page is
 filled in from `reports/`, and `make check-claims` fails if one differs.
 
 ## More
