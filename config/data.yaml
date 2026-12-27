@@ -1,0 +1,63 @@
+# Where the data comes from and what each database is used for.
+base_url: https://physionet-open.s3.amazonaws.com
+raw_dir: data/raw
+connections: 12
+
+databases:
+  mitdb:
+    path: mitdb/1.0.0
+    role: train
+    channel: 0
+    records: 48
+    beats: 109494
+  svdb:
+    path: svdb/1.0.0
+    role: train
+    channel: 0
+    records: 78
+    beats: 184583
+  incartdb:
+    path: incartdb/1.0.0
+    role: train
+    channel: 1  # lead II
+    records: 75
+    beats: 175907
+  ltafdb:
+    path: ltafdb/1.0.0
+    role: development
+    channel: 0
+    records: 84
+    beats: 8995973
+  ltdb:
+    path: ltdb/1.0.0
+    role: development
+    channel: 0
+    records: 7
+    beats: 668735
+
+confirmation:
+  path: icentia11k-continuous-ecg/1.0
+  seed: 20261227
+  exclude_first: 60       # p00000 to p00059 were seen during planning
+  scan_patients: 1500
+  min_usable_beats: 20000
+  max_q_share: 0.5
+  segments: 20
+  set_a: 200
+  set_b: 100
+  set_b_burden: [0.02, 0.20]
+  set_c: 50
+
+excluded_records:
+  mitdb: ["102", "104", "107", "217"]  # paced
+
+# Preparation of signals and strips
+prepared_dir: artifacts/prepared
+rate_hz: 128
+band_hz: [0.5, 40.0]
+gap_seconds: 4.0          # a longer pause between usable beats ends a strip
+strip_beats: 10
+
+# Cross-validation by patient, for every training choice
+folds: 5
+fold_seed: 20261227

@@ -1,0 +1,24 @@
+# Settings of the two classifiers.
+seed: 20261227
+
+lightgbm:
+  trees: 200
+  leaves: 31
+  learning_rate: 0.08
+  min_child_samples: 100
+
+cnn:
+  seeds: [1, 2, 3]
+  batch_size: 1024
+  beats_per_epoch: 150000   # drawn so that patients and classes are balanced
+  averaging: 0.995       # weight of the past in the running average of the weights
+  max_epochs: 10
+  patience: 3            # epochs without a better validation loss before stopping
+  validation_share: 0.12 # share of training patients held out to decide when to stop
+  learning_rate: 0.001
+  weight_decay: 0.01
+  augment:
+    noise: 0.05          # standard deviation, in units of the median beat height
+    wander: 0.15         # height of the slow baseline wave
+    scale: 0.3           # up to this share larger or smaller
+    flip: 0.3            # chance of turning the lead upside down

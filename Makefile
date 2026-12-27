@@ -1,7 +1,7 @@
 .PHONY: setup preflight time-epoch lint format types test verify check-claims demo
 
 setup:
-	uv sync
+	uv sync --group crosscheck
 
 preflight:
 	@uv run python -m scripts.preflight
@@ -21,7 +21,7 @@ types:
 	uv run mypy
 
 test:
-	uv run pytest -q
+	uv run pytest -q -n 4
 
 # The three checks do not depend on each other, so they run at the same time.
 verify:

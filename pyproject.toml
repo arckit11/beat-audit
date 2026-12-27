@@ -16,13 +16,20 @@ dependencies = [
     "wfdb>=7.0,<8",
 ]
 
+[project.scripts]
+beataudit = "beataudit.cli:main"
+
 [dependency-groups]
 dev = [
     "hypothesis>=6.179",
     "mypy>=2.5",
     "pytest>=9.2",
+    "pytest-xdist>=3.6",
     "ruff>=0.17",
     "types-pyyaml",
+]
+crosscheck = [
+    "ppi-python==0.2.3",
 ]
 
 [build-system]
@@ -33,7 +40,7 @@ build-backend = "hatchling.build"
 packages = ["beataudit"]
 
 [tool.ruff]
-line-length = 100
+line-length = 110
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N", "SIM"]
@@ -45,3 +52,7 @@ files = ["beataudit", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+module = ["wfdb.*", "scipy.*", "sklearn.*", "lightgbm.*", "matplotlib.*", "ppi_py.*"]
+ignore_missing_imports = true
