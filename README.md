@@ -1,20 +1,199 @@
 # Beat Audit
 
-A heartbeat classifier for day-long ECG recordings, plus a method that tells you how many
-short strips a person must check before a patient's abnormal-beat percentage can be trusted,
-with an honest error range.
+**How many short ECG strips must a person check before a patient's abnormal-beat percentage can be trusted?**
+
+On 200 typical patients that were never used before, with 200 strips checked:
+
+- **The usual "95%" interval held the true burden only 66.1% of the time.** Adding a classifier in the usual way made it
+  worse: 57.9%.
+- **A method that combines the classifier, the checked strips and earlier patients reached 99.2%**, with an interval
+  55% narrower than the exact one.
+- **The classifier hardly reduced the checking needed to say whether the burden is above 10%.** On 87 hard patients the typical number of
+  strips was 61 with it and 62 without it. Letting it choose the strips doubled the work.
+- **All of this needs a careful reviewer.** With 1% of beats mislabelled, average coverage of the combined method fell to 41.4% on development recordings.
 
 **Research project. Not a medical device. Not for diagnosis.**
 
-Status: project skeleton. No results have been measured yet.
+**[Try it in the browser](https://arckit11.github.io/beat-audit/):** check strips yourself and watch the error range shrink.
 
-## Set up
+![Coverage and width of seven methods against strips checked, on 200 unseen patients](reports/confirmation/coverage_A_lightgbm.png)
 
-Needs Linux, an NVIDIA GPU, [uv](https://docs.astral.sh/uv) and Node.js.
+## The problem
+
+Doctors often act on a *burden*: the percentage of a patient's heartbeats that are premature ventricular contractions
+(PVCs). About 10% is [commonly treated as the level that can harm heart function](https://pmc.ncbi.nlm.nih.gov/articles/PMC12047460/).
+A classifier gives one number with no error range, and it can be badly wrong for one patient while looking good on average.
+
+So a person checks some randomly chosen strips of 10 beats. This project asks two things. Is the resulting "95%"
+interval really right 95% of the time, for each kind of patient? And does the classifier reduce the checking?
+
+## Results on patients nobody had looked at
+
+The plan, settings and decision rules were fixed before any signal of these patients was downloaded
+([fingerprint](reports/confirmation/preregistration.sha256)). The run was done once (stopped and resumed once
+on purpose, to test that it can be), on patients from [Icentia11k](https://physionet.org/content/icentia11k-continuous-ecg/). "Checking" is simulated with the reference labels.
+
+**Set A: 200 typical patients.** Coverage is how often the interval contains the true burden (target 95%), averaged over
+patients, with a 95% bootstrap interval. Width is in percentage points of burden. PVCs are rare here: half of these patients
+have a burden of 0.01% or less.
+
+| Method | Coverage, 100 strips | Coverage, 200 strips | Patients below 90%, 200 strips | Average width, 200 strips |
+|---|---|---|---|---|
+| M1 Usual interval, labels only | 61.0% | 66.1% (60.6 to 71.5) | 92 | 0.42 |
+| M2 Usual interval with the model (PPI) | 48.2% | 57.9% (53.1 to 62.3) | 138 | 0.36 |
+| M3 Usual interval, two groups | 77.1% | 76.2% (71.5 to 81.0) | 62 | 0.25 |
+| M4 Exact interval, one beat per strip | 99.3% | 99.1% (98.9 to 99.2) | 0 | 2.58 |
+| M5 Betting interval, labels only | 100.0% | 100.0% (100.0 to 100.0) | 0 | 2.72 |
+| M6 Betting interval, two groups | 100.0% | 100.0% (100.0 to 100.0) | 0 | 4.70 |
+| M7 **Combined method** | 98.8% | 99.2% (98.9 to 99.5) | 1 | 1.16 |
+
+**Set B: 87 hard patients** with a burden from 2 to 20%, chosen with the labels and therefore always shown apart.
+
+| Method | Coverage, 100 strips | Coverage, 200 strips | Patients below 90%, 200 strips | Average width, 200 strips |
+|---|---|---|---|---|
+| M1 Usual interval, labels only | 93.9% | 94.5% (94.3 to 94.7) | 0 | 2.36 |
+| M2 Usual interval with the model (PPI) | 89.2% | 92.3% (90.7 to 93.5) | 10 | 1.26 |
+| M3 Usual interval, two groups | 88.2% | 91.2% (89.9 to 92.4) | 17 | 1.22 |
+| M4 Exact interval, one beat per strip | 97.6% | 96.6% (96.5 to 96.8) | 0 | 6.57 |
+| M5 Betting interval, labels only | 99.9% | 99.8% (99.7 to 99.8) | 0 | 4.23 |
+| M6 Betting interval, two groups | 100.0% | 100.0% (100.0 to 100.0) | 0 | 7.99 |
+| M7 **Combined method** | 97.5% | 97.9% (97.2 to 98.4) | 1 | 2.16 |
+
+### Verdicts, by the rules fixed in advance
+
+| | Hypothesis | Verdict |
+|---|---|---|
+| H1 | The usual 95% intervals cover clearly less than 95% | supported |
+| H2 | The combined method reaches 95% and is narrower than the exact interval | supported |
+| H3 | A better classifier gives narrower intervals for patients with 5% or more | unclear |
+| H4 | Settings learned on one database still work on another device and other patients | supported |
+
+No hypothesis was rejected, but one could not be shown, and the others need context:
+
+- **H1 is about patients with few PVCs.** Often no checked strip holds one. The usual interval then has almost no width and
+  misses the truth. In Set B, labels alone nearly reach the target (94.5%).
+- **H2: the combined method is cautious.** It covers 99.2% and 97.9% where 95% was asked, so its intervals are wider than they need
+  to be. The exact interval is a weak rival because it uses one beat per strip. In Set B the narrowest interval with a
+  guarantee is the betting one (M5), and the combined method is 49% narrower than that. Against the usual labels-only interval
+  in Set B, it is only 9% narrower.
+- **H2 does not say what the classifier adds.** The combined method also learns from earlier patients. We did not run it
+  without the classifier, so the share of each is not measured.
+- **H3 is open.** The CNN had the smaller average burden error in Set B (1.26 against 1.40 points), the reverse of the
+  development recordings. Its intervals were narrower on average, by 0.25 points, but the 95% range of CNN minus LightGBM runs from
+  -0.60 to 0.06 and includes 0.
+- **The guarantee is an average.** Patients covered less than 90% of the time: 5 in Set A and 3 in Set B with 100 strips, 1 and 1
+  with 200 strips.
+
+Beats that the Icentia11k annotators could not classify are left out, and they are common: half of the patients have more than
+16.4% (Set A) or 12.0% (Set B). If every one were a PVC, the answer to "above 10%?" could change for 144 of 200 patients
+in Set A and 59 of 87 in Set B. That is the extreme case, but the burdens here are only as good as those labels.
+
+### The model alone
+
+| | Set A | Set B |
+|---|---|---|
+| Typical burden error, points: LightGBM | 0.04 | 0.71 |
+| Typical burden error, points: CNN | 0.05 | 0.71 |
+| Worst burden error, points: LightGBM | 13.23 | 12.22 |
+| Worst burden error, points: CNN | 18.42 | 10.72 |
+| Patients on the wrong side of 10%: LightGBM | 3 | 5 |
+| Patients on the wrong side of 10%: CNN | 2 | 4 |
+
+### Is the burden above 10%?
+
+A separate stopping rule may be checked after every strip and is wrong at most 5% of the time.
+
+| How strips are used | Typical strips needed, Set A | Set B | Average, Set B | Wrong, Set B | Undecided, Set B |
+|---|---|---|---|---|---|
+| Random strips, labels only | 39 | 62 | 190 | 0.05% | 3.8% |
+| Random strips, corrected by the model | 39 | 61 | 163 | 0.01% | 3.1% |
+| Strips chosen with the model | 79 | 121 | 244 | 0.01% | 3.7% |
+
+"Undecided" means no answer after 2,000 strips. The classifier's correction lowers the average in Set B from 190 to 163 strips, but the
+typical patient needs almost the same number. For Set B patients within 5 points of the line, the typical
+number is 152 without it and 137 with it.
+
+### What if new patients differ from the reference patients?
+
+A prior from more similar patients helped in Set A and made little difference in Set B. Coverage of the combined method with 200 strips, when its prior comes from the development databases or from 50 other
+Icentia11k patients (Set C):
+
+| | Prior from development | Prior from Set C |
+|---|---|---|
+| Set A | 99.2%, width 1.16 | 99.6%, width 0.84 |
+| Set B | 97.9%, width 2.16 | 98.3%, width 2.14 |
+
+## The biggest weakness: reviewer mistakes
+
+All of the above assumes a reviewer who agrees with the reference labels. On the 91 development recordings, with 200 strips:
+
+| Reviewer | Combined method | Exact interval |
+|---|---|---|
+| Never wrong | 99.5% | 98.3% |
+| 1% of beats wrong | 41.4% | 62.6% |
+| 3% of beats wrong | 8.5% | 23.0% |
+
+Most patients have so few PVCs that a few false labels swamp the real ones. No method here corrects for that.
+
+## The classifiers
+
+Tested on MIT-BIH DS2, patients that were not in training. Recall / precision for each class:
+
+| Model | Normal | Supraventricular | **PVC** | Fusion |
+|---|---|---|---|---|
+| LightGBM, the main model | 99.0 / 95.3 | 10.8 / 31.5 | 92.4 / 96.4 | 3.4 / 41.9 |
+| CNN, average of 3 runs | 94.1 / 95.9 | 19.0 / 26.9 | 83.3 / 95.1 | 27.6 / 4.9 |
+
+The CNN did not beat the simpler model here or on the development recordings, so LightGBM was made the main one before the
+confirmation run. Records 201 and 202 are one person on both sides of
+this standard split; results without 202 are in `reports/e1/`.
+
+**How a wrong split inflates scores.** If beats instead of patients are split at random, LightGBM's recall for
+supraventricular beats jumps from 10.8% to 93.4%. The second number is wrong: the model has seen the same patients.
+
+## What is new here, and what is not
+
+The statistical parts exist already. We found no published test of them for the burden of single ECG patients. That is
+not proof that there is none.
+
+| Work | What it does | What is different here |
+|---|---|---|
+| [Prediction-powered inference](https://www.science.org/doi/10.1126/science.adi6000) and [stratified PPI](https://arxiv.org/abs/2406.04291) | Combine many predictions with a few labels | Tested per patient on ECG, where abnormal beats are rare and come in runs |
+| [Sharing information across tasks](https://arxiv.org/html/2605.29249v1) | Borrows calibration from other tasks | We borrow across patients |
+| [Prediction-powered corpus mining](https://arxiv.org/abs/2612.27149v1) | Counts rare features in medical text | One number per corpus, not per patient |
+| [Betting-based intervals](https://arxiv.org/abs/2010.09686) | Valid at any sample size | Used here as a baseline with a guarantee |
+| [Active learning for heartbeats](https://papers.nips.cc/paper/4091-active-learning-applied-to-patient-adaptive-heartbeat-classification) | Picks beats to improve the classifier | Gives no error range for the burden |
+| [Uncertainty-aware ECG classification](https://www.mdpi.com/2504-4990/8/12/443) | Lets the model skip uncertain ECGs | About single predictions, not a patient's total |
+
+## Run it
+
+The demo page needs only Node.js:
 
 ```bash
-make setup       # install Python packages
-make preflight   # check tools, GPU, disk and network
-make verify      # lint, type check and tests
-make time-epoch  # time one training epoch on random data
+git clone https://github.com/arckit11/beat-audit.git
+cd beat-audit/web
+npm ci
+npm run build
+npm run preview    # then open http://127.0.0.1:4173
 ```
+
+Everything else needs Linux, [uv](https://docs.astral.sh/uv), an NVIDIA GPU, about 30 GB of disk and some hours:
+
+```bash
+make setup preflight
+uv run beataudit download
+uv run beataudit prepare train && uv run beataudit prepare development
+uv run beataudit train lightgbm && uv run beataudit train cnn
+uv run beataudit predict lightgbm && uv run beataudit predict cnn
+uv run beataudit evaluate e2 lightgbm    # also m0, e4, e6
+make verify check-claims
+```
+
+`beataudit confirm` refuses to run unless the committed fingerprint matches a local plan. Every number on this page is
+filled in from `reports/`, and `make check-claims` fails if one differs.
+
+## More
+
+- [Method](docs/METHOD.md): every formula in words
+- [Limitations](docs/LIMITATIONS.md)
+- [Data and licences](docs/THIRD_PARTY.md)

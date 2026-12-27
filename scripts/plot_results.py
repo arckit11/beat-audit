@@ -45,7 +45,7 @@ def spread_out(places: list[float], gap: float) -> list[float]:
     return [float(value) for value in out]
 
 
-def lines(axis: Axes, table: pl.DataFrame, column: str, gap: float) -> None:
+def lines(axis: Axes, table: pl.DataFrame, column: str) -> None:
     """One line per method against strips checked, named at the right end."""
     ends = []
     for method, (_, colour, style) in METHODS.items():
@@ -54,6 +54,8 @@ def lines(axis: Axes, table: pl.DataFrame, column: str, gap: float) -> None:
         wide = 2.8 if method == "M7" else 1.8
         axis.plot(part["budget"], values, style, color=colour, lw=wide, marker="o", ms=5, mec="white")
         ends.append(float(values[-1]))
+    lowest, highest = axis.get_ylim()
+    gap = 0.056 * (highest - lowest)
     for (name, colour, _), end, place in zip(METHODS.values(), ends, spread_out(ends, gap), strict=True):
         axis.annotate(
             name,
@@ -63,7 +65,7 @@ def lines(axis: Axes, table: pl.DataFrame, column: str, gap: float) -> None:
             fontsize=9,
             va="center",
             fontweight="bold" if colour == COMBINED else "normal",
-            arrowprops={"arrowstyle": "-", "color": colour, "lw": 1},
+            arrowprops={"arrowstyle": "-", "color": colour, "lw": 1, "relpos": (0, 0.5), "shrinkA": 0},
         )
     axis.set_xscale("log")
     axis.set_xticks([50, 100, 200, 400], ["50", "100", "200", "400"])
@@ -79,14 +81,17 @@ def lines(axis: Axes, table: pl.DataFrame, column: str, gap: float) -> None:
 def main_chart(table: pl.DataFrame, title: str, name: str) -> None:
     table = table.filter(pl.col("group") == "all")
     figure, (left, right) = plt.subplots(1, 2, figsize=(13, 4.8))
-    lines(left, table, "coverage", 3.4)
+    lines(left, table, "coverage")
     left.axhline(95, color=INK, lw=1, ls=(0, (6, 4)))
-    left.text(50, 95.6, "target 95%", color=INK, fontsize=9, va="bottom")
-    left.set_ylim(None, 104)
-    left.set_title("True burden inside the interval, % of draws", loc="left", fontsize=11, color=INK)
-    lines(right, table, "width_mean", 1.0)
+    left.set_yticks([tick for tick in left.get_yticks() if tick <= 100])
+    left.set_title(
+        "Truth inside the interval, % (dashed: 95% target)", loc="left", fontsize=11, color=INK, pad=16
+    )
+    lines(right, table, "width_mean")
     right.set_ylim(0, None)
-    right.set_title("Average width of the interval, percentage points", loc="left", fontsize=11, color=INK)
+    right.set_title(
+        "Average width of the interval, percentage points", loc="left", fontsize=11, color=INK, pad=16
+    )
     figure.suptitle(title, x=0.01, ha="left", fontsize=13, fontweight="bold", color=INK)
     figure.tight_layout(w_pad=3)
     save(figure, name)
